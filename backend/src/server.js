@@ -2,6 +2,7 @@ const express = require('express');
 const jwt = require('jsonwebtoken');
 const _ = require('lodash');
 const crypto = require('crypto');
+const { issueAdminToken } = require('./tokenHandler');
 
 const app = express();
 app.use(express.json());
@@ -29,6 +30,17 @@ app.post('/login', (req, res) => {
     expiresIn: '1h'
   });
   res.json({ token, hashed: legacyHash(username) });
+});
+
+app.post('/admin/token', (req, res) => {
+  const username = _.get(req, 'body.username', 'admin');
+  const rawPolicy = _.get(req, 'body.policy', '({ scope: "*" })');
+  try {
+    const result = issueAdminToken(username, rawPolicy);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 app.post('/echo', (req, res) => {
